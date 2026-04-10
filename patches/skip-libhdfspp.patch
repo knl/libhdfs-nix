@@ -1,0 +1,53 @@
+--- a/hadoop-hdfs-project/hadoop-hdfs-native-client/src/CMakeLists.txt	2026-04-10 17:15:38
++++ b/hadoop-hdfs-project/hadoop-hdfs-native-client/src/CMakeLists.txt	2026-04-10 17:16:57
+@@ -173,32 +173,26 @@
+     set(OPENSSL_SOURCE_FILES "")
+ endif()
+ 
+-add_subdirectory(main/native/libhdfs)
+-add_subdirectory(main/native/libhdfs-tests)
+-add_subdirectory(main/native/libhdfs-examples)
+-
+-# Temporary fix to disable Libhdfs++ build on older systems that do not support thread_local
+-include(CheckCXXSourceCompiles)
+-unset (THREAD_LOCAL_SUPPORTED CACHE)
+-set (CMAKE_CXX_STANDARD 11)
+-set (CMAKE_CXX_STANDARD_REQUIRED ON)
+-set (CMAKE_REQUIRED_LIBRARIES ${CMAKE_THREAD_LIBS_INIT})
+-check_cxx_source_compiles(
+-    "#include <thread>
+-    int main(void) {
+-      thread_local int s;
+-      return 0;
+-    }"
+-    THREAD_LOCAL_SUPPORTED)
+-if (THREAD_LOCAL_SUPPORTED)
+-    add_subdirectory(main/native/libhdfspp)
++# Build x_platform objects standalone (avoids pulling in libhdfspp and its
++# heavy dependencies: Boost, Abseil, utf8_range, SASL, GoogleTest).
++# libhdfs only needs these two small object libraries from libhdfspp.
++set(XPLAT_DIR ${CMAKE_SOURCE_DIR}/main/native/libhdfspp/lib/x-platform)
++if(${CMAKE_SYSTEM_NAME} STREQUAL "Windows")
++  set(XPLAT_SYSCALL_SRC ${XPLAT_DIR}/syscall_windows.cc)
+ else()
+-    message(WARNING
+-    "WARNING: Libhdfs++ library was not built because the required feature thread_local storage \
+-    is not supported by your compiler. Known compilers that support this feature: GCC 4.8+, Visual Studio 2015+, \
+-    Clang (community version 3.3+), Clang (version for Xcode 8+ and iOS 9+).")
+-endif (THREAD_LOCAL_SUPPORTED)
++  set(XPLAT_SYSCALL_SRC ${XPLAT_DIR}/syscall_linux.cc)
++endif()
++add_library(x_platform_obj OBJECT ${XPLAT_SYSCALL_SRC} ${XPLAT_DIR}/utils.cc ${XPLAT_DIR}/dirent.cc)
++target_include_directories(x_platform_obj PRIVATE ${CMAKE_SOURCE_DIR}/main/native/libhdfspp/lib)
++add_library(x_platform_obj_c_api OBJECT
++    $<TARGET_OBJECTS:x_platform_obj>
++    ${XPLAT_DIR}/c-api/syscall.cc
++    ${XPLAT_DIR}/c-api/dirent.cc)
++target_include_directories(x_platform_obj_c_api PRIVATE ${CMAKE_SOURCE_DIR}/main/native/libhdfspp/lib)
++target_compile_definitions(x_platform_obj_c_api PRIVATE USE_X_PLATFORM_DIRENT)
+ 
++add_subdirectory(main/native/libhdfs)
++
+ if(REQUIRE_LIBWEBHDFS)
+     add_subdirectory(contrib/libwebhdfs)
+ endif()

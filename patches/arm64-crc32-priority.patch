@@ -1,0 +1,16 @@
+--- a/hadoop-common-project/hadoop-common/src/CMakeLists.txt
++++ b/hadoop-common-project/hadoop-common/src/CMakeLists.txt
+@@ -152,7 +152,11 @@
+     MESSAGE(STATUS "Build without PMDK support.")
+ endif(REQUIRE_PMDK)
+
+ # Build hardware CRC32 acceleration, if supported on the platform.
+-if(CMAKE_SYSTEM_PROCESSOR MATCHES "^i.86$" OR CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64" OR CMAKE_SYSTEM_PROCESSOR STREQUAL "amd64")
++# Check CMAKE_OSX_ARCHITECTURES first for macOS cross-compilation
++if(CMAKE_OSX_ARCHITECTURES MATCHES "arm64")
++  set(BULK_CRC_ARCH_SOURCE_FIlE "${SRC}/util/bulk_crc32_aarch64.c")
++  message("Using ARM64 CRC32 implementation (CMAKE_OSX_ARCHITECTURES=${CMAKE_OSX_ARCHITECTURES})")
++elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^i.86$" OR CMAKE_SYSTEM_PROCESSOR STREQUAL "x86_64" OR CMAKE_SYSTEM_PROCESSOR STREQUAL "amd64")
+   set(BULK_CRC_ARCH_SOURCE_FIlE "${SRC}/util/bulk_crc32_x86.c")
+ elseif(CMAKE_SYSTEM_PROCESSOR STREQUAL "aarch64")
+   set(BULK_CRC_ARCH_SOURCE_FIlE "${SRC}/util/bulk_crc32_aarch64.c")

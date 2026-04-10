@@ -1,0 +1,12 @@
+--- a/hadoop-common-project/hadoop-common/src/main/native/src/exception.c
++++ b/hadoop-common-project/hadoop-common/src/main/native/src/exception.c
+@@ -111,7 +111,9 @@ const char* terror(int errnum)
+ {
+ // MT-Safe under Solaris or glibc >= 2.32 not supporting sys_errlist/sys_nerr
+ #if defined(__sun)
+   #define USE_STR_ERROR
++#elif defined(__APPLE__)
++  #define USE_STR_ERROR
+ #elif defined(__GLIBC_PREREQ)
+   #if __GLIBC_PREREQ(2, 32)
+     #define USE_STR_ERROR
